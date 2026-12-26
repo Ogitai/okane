@@ -1,8 +1,9 @@
 // 「予算」の画面：使えるお金を種類ごとに分ける
 import { h } from "../dom.js";
 import { bar, monthHead, openForm } from "../form.js";
+import { categoryBadge, colorClass } from "../icons.js";
 import { categoryRows, monthSummary, monthTotals, unassigned } from "../calc.js";
-import { addCategory, removeCategory, renameCategory, setBudget } from "../model.js";
+import { addCategory, iconOf, removeCategory, renameCategory, setBudget, setIcon } from "../model.js";
 import { formatMonth } from "../dates.js";
 import { yen } from "../money.js";
 
@@ -22,31 +23,31 @@ export function renderBudget(root, ctx) {
 
   root.append(h("h2", {}, "種類ごとの予算"));
   if (editable) root.append(h("p", { class: "sub" }, "押すと予算を決められます。決めた額は来月にも引きつがれます"));
+  const looks = (id, name) => data.categories.find((x) => x.id === id) ?? { name };
   root.append(h("ul", { class: "budget-list" }, categoryRows(data, ym).map((r) => {
+    const look = looks(r.id, r.name);
+    const over = r.budget > 0 && r.left < 0;
     const body = [
-      h("span", { class: "budget-top" }, h("strong", {}, r.name),
-        h("span", { class: r.budget > 0 && r.left < 0 ? "num over" : "num" },
-          r.budget === 0 ? "予算なし" : r.left < 0 ? `${yen(-r.left)}オーバー` : `あと${yen(r.left)}`)),
-      r.budget > 0 ? bar(r.spent, r.budget, r.name) : null,
-      h("span", { class: "sub" }, r.budget > 0 ? `${yen(r.spent)} 使用 / ${yen(r.budget)}` : `${yen(r.spent)} 使用`),
+      categoryBadge(look),
+      h("span", { class: "budget-main" },
+        h("span", { class: "budget-top" }, h("strong", {}, r.name),
+          h("span", { class: over ? "num over" : "num" }, r.budget === 0 ? "予算なし" : over ? `${yen(-r.left)}オーバー` : `あと${yen(r.left)}`)),
+        r.budget > 0 ? bar(r.spent, r.budget, r.name, colorClass(iconOf(look))) : null,
+        h("small", {}, r.budget > 0 ? `${yen(r.spent)} 使用 / ${yen(r.budget)}` : `${yen(r.spent)} 使用`)),
     ];
     const c = editable && data.categories.find((x) => x.id === r.id);
-    return h("li", {}, c ? h("button", { type: "button", class: "budget-button", onclick: () => openCategory(ctx, c) }, body) : body);
+    return h("li", {}, c ? h("button", { type: "button", class: "budget-row", onclick: () => openCategory(ctx, c) }, body) : h("div", { class: "budget-row" }, body));
   })));
-  if (editable) root.append(h("button", { type: "button", class: "plain wide", onclick: () => openCategory(ctx, null) }, "＋ 種類を追加"));
+  if (editable) root.append(h("button", { type: "button", class: "plain wide", onclick: () => openCategory(ctx, null) }, "種類を追加"));
 
-  // 棒の長さは、一番多い月（種類）を100%にして比べる
-  const chart = (title, items) => {
-    const max = Math.max(1, ...items.map((i) => i.spent));
-    root.append(h("h2", {}, title), h("ul", { class: "chart" }, items.map((i) => {
-      const fill = h("div", { class: "bar-fill" });
-      fill.style.width = `${(i.spent / max) * 100}%`;
-      return h("li", {}, h("span", {}, i.name), h("div", { class: "bar" }, fill), h("span", { class: "num" }, yen(i.spent)));
-    })));
-  };
-  const used = categoryRows(data, ym).filter((r) => r.spent > 0).sort((a, b) => b.spent - a.spent);
-  if (used.length > 0) chart("何に使ったか", used);
-  chart("月ごとの支出", monthTotals(data, 6).map((t) => ({ name: `${Number(t.ym.slice(5))}月`, spent: t.spent })));
+  // 月ごとの支出：一番多い月を100%の高さにして比べる
+  const months = monthTotals(data, 6);
+  const max = Math.max(1, ...months.map((t) => t.spent));
+  root.append(h("h2", {}, "月ごとの支出"), h("ul", { class: "columns" }, months.map((t) => {
+    const col = h("span", { class: t.ym === ym ? "column now" : "column" });
+    col.style.height = `${Math.max(2, (t.spent / max) * 110)}px`;
+    return h("li", {}, h("small", { class: "num" }, t.spent.toLocaleString("ja-JP")), col, h("span", {}, `${Number(t.ym.slice(5))}月`));
+  })));
 }
 
 function openCategory(ctx, c) {
@@ -55,11 +56,13 @@ function openCategory(ctx, c) {
     fields: [
       { name: "budget", label: "1か月の予算（円）", type: "yen", value: c?.budget || "", optional: true },
       { name: "name", label: "種類の名前", type: "text", value: c?.name },
+      { name: "icon", label: "絵", type: "icon", value: iconOf(c) },
     ],
     onSave: (v) => ctx.commit((d) => {
       const id = c?.id ?? addCategory(d, v.name);
       renameCategory(d, id, v.name);
       setBudget(d, id, v.budget ?? 0);
+      setIcon(d, id, v.icon);
     }),
     onDelete: c && ctx.data.categories.length > 1 ? () => ctx.commit((d) => removeCategory(d, c.id)) : null,
     deleteText: "この種類を削除する",

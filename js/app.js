@@ -7,11 +7,15 @@ import { renderHome } from "./views/home.js";
 import { renderRecord } from "./views/record.js";
 import { renderBudget } from "./views/budget.js";
 import { renderPlan } from "./views/plan.js";
+import { renderSetup } from "./views/setup.js";
+import { openQuick } from "./views/quick.js";
+import { toast } from "./form.js";
+import { icon } from "./icons.js";
 import { renderSettings } from "./views/settings.js";
 
 const main = document.getElementById("main");
-const tabButtons = document.querySelectorAll(".tabs button");
-const views = { home: renderHome, record: renderRecord, budget: renderBudget, plan: renderPlan, settings: renderSettings };
+const tabButtons = document.querySelectorAll("[data-tab]");
+const views = { home: renderHome, record: renderRecord, budget: renderBudget, plan: renderPlan, settings: renderSettings, setup: renderSetup };
 
 const today = () => toDateStr(new Date());
 const state = { data: loadData(localStorage, today()), tab: "home", viewMonth: monthOf(today()), day: today() };
@@ -37,6 +41,7 @@ const ctx = {
     render();
   },
   go(tab) {
+    checkDay();
     state.tab = tab;
     state.viewMonth = monthOf(today());
     render();
@@ -44,12 +49,14 @@ const ctx = {
   },
   // データを変えるときは必ずここを通す。
   // 写しを変えてから保存し、保存できたときだけ本物と入れかえる（失敗したら何も変わらない）。
-  commit(change) {
+  commit(change, message) {
     const draft = structuredClone(state.data);
     ensureMonths(draft, today());
     change(draft);
     syncMonth(draft, monthOf(today()));
-    return ctx.replaceData(draft);
+    if (!ctx.replaceData(draft)) return false;
+    if (message) toast(message);
+    return true;
   },
   replaceData(data) {
     ensureMonths(data, today());
@@ -63,18 +70,27 @@ const ctx = {
 
 function render() {
   main.replaceChildren();
+  document.body.dataset.view = state.tab;
   for (const b of tabButtons) b.setAttribute("aria-current", b.dataset.tab === state.tab ? "page" : "false");
   views[state.tab](main, ctx);
 }
 
+document.querySelectorAll(".tabs [data-icon]").forEach((b) => b.prepend(icon(b.dataset.icon)));
+document.getElementById("add").addEventListener("click", () => {
+  checkDay();
+  openQuick(ctx, ctx.today);
+});
 for (const b of tabButtons) b.addEventListener("click", () => ctx.go(b.dataset.tab));
 
-// 開いたまま日付が変わったら、新しい日で計算し直す
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible" || state.day === today()) return;
+// 開いたまま日付が変わったら、新しい月の写しを作ってから計算し直す
+function checkDay() {
+  if (state.day === today()) return;
   state.day = today();
   state.viewMonth = monthOf(state.day);
   ctx.replaceData(structuredClone(state.data));
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") checkDay();
 });
 
 ctx.replaceData(state.data);

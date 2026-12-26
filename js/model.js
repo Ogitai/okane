@@ -117,6 +117,13 @@ export function renameCategory(data, id, name) {
   const c = data.categories.find((x) => x.id === id);
   if (c) c.name = name;
 }
+// 種類の絵。前のデータには icon がないので、そのときは名前から決める
+const ICON_BY_NAME = { 食費: "food", 日用品: "daily", 交通: "train", 遊び: "play" };
+export const iconOf = (c) => c?.icon ?? ICON_BY_NAME[c?.name] ?? "other";
+export function setIcon(data, id, icon) {
+  const c = data.categories.find((x) => x.id === id);
+  if (c) c.icon = icon;
+}
 export function setBudget(data, id, amount) {
   const c = data.categories.find((x) => x.id === id);
   if (c) c.budget = amount;

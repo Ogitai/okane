@@ -55,6 +55,9 @@ export function isMonth(s) {
   return typeof s === "string" && isDate(`${s}-01`);
 }
 
+// 0 が日曜日、6 が土曜日
+export const weekday = (dateStr) => parse(dateStr).getDay();
+
 export function formatDate(dateStr) {
   const d = parse(dateStr);
   return `${d.getMonth() + 1}/${d.getDate()}（${WEEKDAYS[d.getDay()]}）`;

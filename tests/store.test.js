@@ -43,6 +43,7 @@ test("形がおかしいものは読み込まない", () => {
     (d) => { d.categories = []; },
     (d) => { delete d.months["2026-12"].goals; },
     (d) => { d.months = {}; },
+    (d) => { d.categories[0].icon = 5; },
   ];
   for (const change of cases) {
     const d = sample();

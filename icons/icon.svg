@@ -1,9 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- ホーム画面のアイコンの元の絵（がま口）。node tools/make-icons.mjs で PNG にする -->
-  <rect width="512" height="512" fill="#2f6b5b"/>
-  <path d="M150 220 C92 276 84 410 176 410 H336 C428 410 420 276 362 220 Z" fill="#fffdf6"/>
-  <path d="M150 220 C150 118 362 118 362 220" fill="none" stroke="#f3c64b" stroke-width="22"/>
-  <path d="M138 220 H374" stroke="#f3c64b" stroke-width="22" stroke-linecap="round"/>
-  <circle cx="240" cy="130" r="17" fill="#f3c64b"/><circle cx="272" cy="130" r="17" fill="#f3c64b"/>
-  <path d="M220 264 L256 312 L292 264 M256 312 V372 M224 322 H288 M224 346 H288" fill="none" stroke="#2f6b5b" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 水に浮かぶ、ぶたの貯金箱 -->
+  <rect width="512" height="512" fill="#dde6ff"/>
+  <circle cx="256" cy="86" r="44" fill="#f5b82e"/><circle cx="256" cy="86" r="32" fill="#ffe45c"/>
+  <path d="M136 196 L132 108 Q134 94 148 102 L222 146 Z M376 196 L380 108 Q378 94 364 102 L290 146 Z" fill="#f27fa3"/>
+  <ellipse cx="256" cy="278" rx="164" ry="146" fill="#ffa9c2"/>
+  <rect x="214" y="148" width="84" height="15" rx="7.500" fill="#b8446c"/>
+  <g fill="#14206b"><ellipse cx="184" cy="248" rx="14" ry="18"/><ellipse cx="328" cy="248" rx="14" ry="18"/></g><g fill="#fff"><circle cx="189" cy="241" r="5"/><circle cx="333" cy="241" r="5"/></g>
+  <ellipse cx="256" cy="286" rx="52" ry="37" fill="#f27fa3"/><g fill="#b8446c"><ellipse cx="238" cy="286" rx="8" ry="12"/><ellipse cx="274" cy="286" rx="8" ry="12"/></g>
+  <g fill="#ff7e9b"><ellipse cx="142" cy="292" rx="20" ry="12"/><ellipse cx="370" cy="292" rx="20" ry="12"/></g>
+  <path d="M0 366 C86 404 170 404 256 366 S426 330 512 372 V512 H0 Z" fill="#2b45e0"/>
+  <circle cx="104" cy="446" r="16" fill="#93a8ff"/><circle cx="146" cy="472" r="9" fill="#93a8ff"/><circle cx="410" cy="440" r="13" fill="#93a8ff"/>
 </svg>

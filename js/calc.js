@@ -1,6 +1,6 @@
 // 計算だけを集めたファイル（画面には触らない）
-import { dateInMonth, daysLeft, monthOf, shiftDate, shiftMonth } from "./dates.js";
-import { categoryName, entriesIn, isDue } from "./model.js";
+import { dateInMonth, daysLeft, lastDay, monthOf, shiftDate, shiftMonth } from "./dates.js";
+import { BEFORE_ID, categoryName, entriesIn, isDue } from "./model.js";
 
 const sum = (list, f) => list.reduce((total, x) => total + f(x), 0);
 const amountOf = (r) => r.actual ?? r.amount; // 実際の額があればそれを、なければ見込みを使う
@@ -36,6 +36,21 @@ export function categoryRows(data, ym) {
     row.spent += e.amount;
   }
   return rows.map((r) => ({ ...r, left: r.budget - r.spent }));
+}
+
+// 1日〜月末の、日ごとの支出（泡のカレンダー用）。
+// 「使い始める前の分」は何日分かの合計なので、1日の支出には入れない
+export function dayTotals(data, ym) {
+  const days = Array(lastDay(ym)).fill(0);
+  for (const e of entriesIn(data, ym)) {
+    if (e.dir === "out" && e.categoryId !== BEFORE_ID) days[Number(e.date.slice(8)) - 1] += e.amount;
+  }
+  return days;
+}
+
+// 1日にどのくらいまでなら使ってよいかの目安
+export function dailyGuide(data, ym) {
+  return Math.max(0, Math.floor(monthSummary(data, ym).usable / lastDay(ym)));
 }
 
 // まだ種類に分けていない額（マイナスなら分けすぎ）

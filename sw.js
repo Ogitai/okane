@@ -2,11 +2,11 @@
 // まずネットから取り、だめならしまっておいたもの（キャッシュ）を使う。
 // ファイルを足したら FILES に足し、CACHE の番号を1つ上げる。
 const PREFIX = "okane-";
-const CACHE = PREFIX + "v1";
+const CACHE = PREFIX + "v2";
 const FILES = [
   "./", "index.html", "css/style.css", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-512.png",
-  "js/app.js", "js/dom.js", "js/form.js", "js/dates.js", "js/money.js", "js/model.js", "js/calc.js", "js/store.js",
-  "js/views/home.js", "js/views/record.js", "js/views/budget.js", "js/views/plan.js", "js/views/settings.js",
+  "js/app.js", "js/dom.js", "js/form.js", "js/icons.js", "js/water.js", "js/calendar.js", "js/dates.js", "js/money.js", "js/model.js", "js/calc.js", "js/store.js",
+  "js/views/home.js", "js/views/record.js", "js/views/quick.js", "js/views/setup.js", "js/views/budget.js", "js/views/plan.js", "js/views/settings.js",
 ];
 
 self.addEventListener("install", (event) => {

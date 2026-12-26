@@ -10,24 +10,24 @@ const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
 
 export function renderPlan(root, ctx) {
   root.append(h("h1", {}, "定期と貯金"));
-  renderRecurring(root, ctx, "in", "入るお金", "バイト代、奨学金、仕送りなど");
-  renderRecurring(root, ctx, "out", "出ていくお金", "サブスク、スマホ代、定期代など");
-  renderGoals(root, ctx);
+  root.append(
+    h("h2", {}, "貯金の目標"), ...goalSection(ctx),
+    h("h2", {}, "入るお金"), ...recurringSection(ctx, "in"),
+    h("h2", {}, "出ていくお金"), ...recurringSection(ctx, "out"));
 }
 
-function renderRecurring(root, ctx, dir, title, example) {
+// 最初の案内（setup.js）でも同じ部品を使う
+export function recurringSection(ctx, dir) {
+  const title = dir === "in" ? "入るお金" : "出ていくお金";
   const list = ctx.data.recurring.filter((r) => r.dir === dir);
-  root.append(h("h2", {}, title));
-  if (list.length === 0) root.append(h("p", { class: "sub" }, `例: ${example}`));
-  root.append(h("ul", { class: "rows" }, list.map((r) => {
+  return [h("ul", { class: "rows" }, list.map((r) => {
     const now = ctx.data.months[ctx.month].recurring.find((x) => x.id === r.id);
     const when = `${r.cycle === "yearly" ? `毎年${r.month}月` : "毎月"}${r.day}日`;
     const notes = [when, r.endMonth ? `${formatMonth(r.endMonth)}まで` : null, now && now.actual !== null ? `今月は${yen(now.actual)}` : null];
     return h("li", {}, h("button", { type: "button", class: "row-button", onclick: () => openRecurring(ctx, dir, r) },
-      h("span", {}, r.name, h("small", { class: "memo" }, notes.filter(Boolean).join("・"))),
+      h("span", {}, r.name, h("small", {}, notes.filter(Boolean).join("・"))),
       h("span", { class: dir === "in" ? "num in" : "num" }, (dir === "in" ? "+" : "-") + yen(r.amount))));
-  })));
-  root.append(h("button", { type: "button", class: "plain wide", onclick: () => openRecurring(ctx, dir, null) }, `＋ ${title}を追加`));
+  })), h("button", { type: "button", class: "plain wide", onclick: () => openRecurring(ctx, dir, null) }, `${title}を追加`)];
 }
 
 function openRecurring(ctx, dir, r) {
@@ -55,26 +55,23 @@ function openRecurring(ctx, dir, r) {
   });
 }
 
-function renderGoals(root, ctx) {
+export function goalSection(ctx) {
   const { data, month } = ctx;
-  root.append(h("h2", {}, "貯金の目標"));
-  if (data.goals.length === 0) root.append(h("p", { class: "sub" }, "例: 旅行、パソコン、もしものときのお金"));
-  root.append(...data.goals.map((g) => {
+  return [...data.goals.map((g) => {
     const now = data.months[month].goals.find((x) => x.id === g.id);
     const rest = monthsToGoal(g);
     return h("section", { class: "card goal" },
       h("div", { class: "budget-top" }, h("strong", {}, g.name),
         h("button", { type: "button", class: "link", "aria-label": `${g.name}を直す`, onclick: () => openGoal(ctx, g) }, "直す")),
       goalBar(g),
-      h("p", { class: "sub" }, `${yen(g.saved)} / ${yen(g.target)}`),
+      h("p", { class: "goal-num num" }, yen(g.saved), h("small", {}, ` / ${yen(g.target)}`)),
       h("p", {}, rest === 0 ? "目標に届きました" : rest === null ? "毎月の額を決めると、あと何か月かが出ます" : `毎月${yen(g.monthly)}で、あと${rest}か月`),
       now ? h("button", {
         type: "button",
         class: now.done ? "plain wide" : "primary wide",
-        onclick: () => ctx.commit((d) => toggleSaved(d, month, g.id)),
+        onclick: () => ctx.commit((d) => toggleSaved(d, month, g.id), now.done ? "貯金を取り消しました" : `${g.name}に${yen(now.amount)}貯まりました`),
       }, now.done ? `今月分は貯金済み（取り消す）` : `今月の${yen(now.amount)}を貯金した`) : null);
-  }));
-  root.append(h("button", { type: "button", class: "plain wide", onclick: () => openGoal(ctx, null) }, "＋ 目標を追加"));
+  }), h("button", { type: "button", class: "plain wide", onclick: () => openGoal(ctx, null) }, "目標を追加")];
 }
 
 // 目標は超えてもよいので、「使いすぎ」の色にはしない

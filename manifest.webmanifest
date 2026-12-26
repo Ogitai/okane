@@ -5,10 +5,10 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f1ea",
-  "theme_color": "#2f6b5b",
+  "background_color": "#dde6ff",
+  "theme_color": "#2b45e0",
   "icons": [
-    { "src": "icons/icon-180.png?v=1", "sizes": "180x180", "type": "image/png" },
-    { "src": "icons/icon-512.png?v=1", "sizes": "512x512", "type": "image/png" }
+    { "src": "icons/icon-180.png?v=2", "sizes": "180x180", "type": "image/png" },
+    { "src": "icons/icon-512.png?v=2", "sizes": "512x512", "type": "image/png" }
   ]
 }

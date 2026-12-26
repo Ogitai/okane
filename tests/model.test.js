@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as m from "../js/model.js";
-import { monthSummary, perDay, categoryRows, upcoming, monthsToGoal, monthTotals } from "../js/calc.js";
+import { monthSummary, perDay, categoryRows, upcoming, monthsToGoal, monthTotals, dayTotals, dailyGuide } from "../js/calc.js";
 
 const TODAY = "2026-12-25";
 const YM = "2026-12";
@@ -129,4 +129,27 @@ test("月ごとの支出", () => {
   m.saveEntry(d, { date: TODAY, dir: "out", amount: 700, categoryId: cat(d), memo: "" });
   m.ensureMonths(d, "2027-01-02");
   assert.deepEqual(monthTotals(d, 6), [{ ym: "2026-12", spent: 700 }, { ym: "2027-01", spent: 0 }]);
+});
+test("日ごとの支出。使い始める前の分と収入は入れない", () => {
+  const d = base();
+  m.saveEntry(d, { date: "2026-12-03", dir: "out", amount: 700, categoryId: cat(d), memo: "" });
+  m.saveEntry(d, { date: "2026-12-03", dir: "out", amount: 300, categoryId: cat(d, 1), memo: "" });
+  m.saveEntry(d, { date: "2026-12-03", dir: "in", amount: 9000, categoryId: null, memo: "" });
+  m.saveEntry(d, { date: "2026-12-01", dir: "out", amount: 5000, categoryId: m.BEFORE_ID, memo: "" });
+  const days = dayTotals(d, YM);
+  assert.equal(days.length, 31);
+  assert.deepEqual([days[0], days[2], days[3]], [0, 1000, 0]);
+});
+test("1日の目安 = 使えるお金 ÷ その月の日数。マイナスなら0", () => {
+  assert.equal(dailyGuide(base(), YM), 2419); // 75000 ÷ 31
+  assert.equal(dailyGuide(m.createEmptyData(TODAY), YM), 0);
+});
+test("種類の絵：前からあるデータは名前で決め、選び直せる", () => {
+  const d = base();
+  delete d.categories[0].icon;
+  assert.equal(m.iconOf(d.categories[0]), "food");
+  assert.equal(m.iconOf({ name: "知らない種類" }), "other");
+  assert.equal(m.iconOf({ name: "食費", icon: "cafe" }), "cafe");
+  m.setIcon(d, cat(d), "cafe");
+  assert.equal(m.iconOf(d.categories[0]), "cafe");
 });

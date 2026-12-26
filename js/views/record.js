@@ -1,80 +1,47 @@
-// 「記録」の画面：使ったお金と臨時の収入
+// 「記録」の画面：月ごとの泡のカレンダーと、日ごとの一覧
 import { h } from "../dom.js";
+import { categoryBadge, icon } from "../icons.js";
 import { monthHead, openForm } from "../form.js";
+import { renderCalendar } from "../calendar.js";
 import { BEFORE_ID, categoryName, entriesIn, removeEntry, saveEntry } from "../model.js";
 import { formatDate, formatMonth } from "../dates.js";
-import { parseYen, yen } from "../money.js";
+import { yen } from "../money.js";
 
 export function renderRecord(root, ctx) {
-  if (ctx.viewMonth === ctx.month) renderQuick(root, ctx);
-  root.append(monthHead(ctx, formatMonth(ctx.viewMonth)));
-
   const { data } = ctx;
-  if (ctx.viewMonth === ctx.month && ctx.month === ctx.firstMonth && !data.entries.some((e) => e.categoryId === BEFORE_ID)) {
+  root.append(monthHead(ctx, formatMonth(ctx.viewMonth)), renderCalendar(ctx, ctx.viewMonth));
+
+  if (ctx.viewMonth === ctx.month && ctx.month === ctx.firstMonth && !hasBefore(data)) {
     root.append(h("button", { type: "button", class: "notice", onclick: () => openBefore(ctx) },
       "使い始める前に今月使った分を、まとめて入れる"));
   }
 
   const entries = entriesIn(data, ctx.viewMonth).map((e, i) => ({ e, i }))
-    .sort((a, b) => b.e.date.localeCompare(a.e.date) || b.i - a.i); // 新しい順
-  root.append(entries.length === 0
-    ? h("p", { class: "empty" }, "この月の記録はありません")
-    : h("ul", { class: "rows" }, entries.map(({ e }) => h("li", {},
-      h("button", { type: "button", class: "row-button", onclick: () => openEdit(ctx, e) },
-        h("span", {},
-          h("small", {}, formatDate(e.date)),
-          categoryName(data, e.categoryId, e.categoryName),
-          e.memo ? h("small", { class: "memo" }, e.memo) : null),
-        h("span", { class: e.dir === "in" ? "num in" : "num" }, (e.dir === "in" ? "+" : "-") + yen(e.amount)))))));
-}
-
-// すぐ入れるための欄：金額 → 種類 → 保存
-function renderQuick(root, ctx) {
-  let dir = "out";
-  let categoryId = null;
-  const error = h("p", { class: "status error", role: "alert", hidden: true });
-  const amount = h("input", { type: "text", inputMode: "numeric", class: "amount", placeholder: "0", autocomplete: "off", "aria-label": "金額" });
-  const date = h("input", { type: "date", value: ctx.today, min: `${ctx.firstMonth}-01`, max: ctx.today, "aria-label": "日付" });
-  const memo = h("input", { type: "text", placeholder: "メモ（任意）", maxLength: 40, "aria-label": "メモ" });
-
-  const dirs = [["out", "使った"], ["in", "臨時の収入"]].map(([value, label]) =>
-    h("button", { type: "button", "data-value": value, onclick: () => { dir = value; draw(); } }, label));
-  const chips = ctx.data.categories.map((c) =>
-    h("button", { type: "button", "data-value": c.id, onclick: () => { categoryId = c.id; draw(); } }, c.name));
-  const chipBox = h("div", { class: "chips", role: "group", "aria-label": "種類" }, chips);
-
-  function draw() {
-    dirs.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === dir)));
-    chips.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === categoryId)));
-    chipBox.hidden = dir === "in";
+    .sort((a, b) => b.e.date.localeCompare(a.e.date) || b.i - a.i) // 新しい順
+    .map(({ e }) => e);
+  if (entries.length === 0) {
+    root.append(h("p", { class: "empty" }, "この月の記録はまだありません。下の＋から入れられます"));
+    return;
   }
-  draw();
-
-  const fail = (text) => {
-    error.textContent = text;
-    error.hidden = false;
-  };
-  root.append(h("form", {
-    class: "card quick",
-    noValidate: true,
-    onsubmit: (e) => {
-      e.preventDefault();
-      const value = parseYen(amount.value);
-      if (!value) return fail("金額を1円以上の整数で入れてください");
-      if (dir === "out" && !categoryId) return fail("種類を選んでください");
-      if (!date.value || !date.checkValidity()) return fail("日付を確かめてください（今日までの日付を選べます）");
-      ctx.commit((d) => saveEntry(d, { date: date.value, dir, amount: value, categoryId, memo: memo.value.trim() }));
-    },
-  },
-  h("div", { class: "switch", role: "group", "aria-label": "使ったか入ったか" }, dirs),
-  h("div", { class: "amount-row" }, amount, h("span", {}, "円")),
-  chipBox,
-  h("div", { class: "two" }, date, memo),
-  error,
-  h("button", { type: "submit", class: "primary wide" }, "保存")));
+  for (const date of new Set(entries.map((e) => e.date))) {
+    root.append(h("h2", { class: "date-head" }, formatDate(date)),
+      h("ul", { class: "rows" }, entries.filter((e) => e.date === date).map((e) => entryRow(ctx, e))));
+  }
 }
 
-function openBefore(ctx) {
+export const hasBefore = (data) => data.entries.some((e) => e.categoryId === BEFORE_ID);
+
+// 記録1件の行。押すと直せる
+export function entryRow(ctx, e, before) {
+  const { data } = ctx;
+  const badge = e.dir === "in" ? h("span", { class: "badge c-in" }, icon("plus")) : categoryBadge(data.categories.find((c) => c.id === e.categoryId) ?? { name: e.categoryName });
+  return h("li", {}, h("button", { type: "button", class: "row-button", onclick: () => { before?.(); openEdit(ctx, e); } },
+    badge,
+    h("span", {}, categoryName(data, e.categoryId, e.categoryName), e.memo ? h("small", {}, e.memo) : null),
+    h("span", { class: e.dir === "in" ? "num in" : "num" }, (e.dir === "in" ? "+" : "-") + yen(e.amount))));
+}
+
+export function openBefore(ctx) {
   openForm({
     title: "使い始める前の分",
     fields: [{ name: "amount", label: "今月すでに使った額", type: "yen", hint: "だいたいの額でかまいません。家賃やサブスクなど「定期」に登録する分は入れません" }],
@@ -99,9 +66,9 @@ function openEdit(ctx, e) {
     ],
     onSave: (v) => {
       if (v.amount === 0) throw new Error("1円以上を入れてください");
-      return ctx.commit((d) => saveEntry(d, { ...e, ...v, memo: v.memo ?? "" }));
+      return ctx.commit((d) => saveEntry(d, { ...e, ...v, memo: v.memo ?? "" }), "記録を直しました");
     },
-    onDelete: () => ctx.commit((d) => removeEntry(d, e.id)),
+    onDelete: () => ctx.commit((d) => removeEntry(d, e.id), "記録を削除しました"),
     deleteConfirm: "この記録を削除しますか？",
   });
 }

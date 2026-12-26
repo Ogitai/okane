@@ -43,7 +43,7 @@ const list = (v, check) => Array.isArray(v) && v.every((x) => isObj(x) && isStr(
 function isValid(d) {
   return isObj(d) && d.version === 1 && isDate(d.startedAt)
     && (d.lastBackupAt === null || isDate(d.lastBackupAt))
-    && list(d.categories, (c) => isStr(c.name) && isYen(c.budget)) && d.categories.length > 0
+    && list(d.categories, (c) => isStr(c.name) && isYen(c.budget) && (c.icon === undefined || isStr(c.icon))) && d.categories.length > 0
     && list(d.recurring, (r) => isStr(r.name) && isDir(r.dir) && isYen(r.amount) && isDay(r.day)
       && (r.endMonth === null || isMonth(r.endMonth))
       && (r.cycle === "monthly" || (r.cycle === "yearly" && Number.isInteger(r.month) && r.month >= 1 && r.month <= 12)))
