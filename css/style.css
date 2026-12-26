@@ -1,0 +1,149 @@
+/* 色はここでまとめて決める。夜に使うことが多いので、暗い表示（ダークモード）にも合わせる */
+:root {
+  --bg: #f5f1ea;
+  --surface: #fffdf9;
+  --ink: #2a2825;
+  --muted: #7b756c;
+  --line: #e4ddd2;
+  --accent: #2f6b5b;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3eee9;
+  --warn: #9a5b13;
+  --warn-soft: #fbefdc;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1a18;
+    --surface: #262422;
+    --ink: #ece7df;
+    --muted: #a39d93;
+    --line: #3a3733;
+    --accent: #7cc0a8;
+    --accent-ink: #10201b;
+    --accent-soft: #23352f;
+    --warn: #e9b56f;
+    --warn-soft: #3a2e1e;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));
+}
+
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, textarea:focus, input:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+h2 { font-size: 17px; margin: 28px 0 8px; }
+h1 { font-size: 22px; margin: 4px 0 12px; }
+p { margin: 6px 0; }
+[hidden] { display: none !important; }
+
+/* 下のタブ */
+.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; display: flex;
+  background: var(--surface); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabs button { flex: 1; min-height: 56px; padding: 0 2px; background: none; border: 0; color: var(--muted); font-size: 14px; }
+.tabs button[aria-current="page"] { color: var(--accent); font-weight: 700; }
+
+/* 見出し */
+.page-head, .budget-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.month-head { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin: 8px 0 12px; }
+.month-head h1 { text-align: center; font-size: 18px; margin: 0; }
+.nav { min-height: 44px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; font-size: 22px; }
+.nav:disabled { opacity: 0.35; cursor: default; }
+
+/* 部品 */
+.card { margin: 12px 0; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.sub, small { font-size: 13px; color: var(--muted); }
+.num { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.in { color: var(--accent); }
+.over { color: var(--warn); }
+.empty { text-align: center; padding: 20px 0; color: var(--muted); }
+.status { font-size: 14px; color: var(--accent); }
+.status.error { color: var(--warn); }
+.primary, .plain { min-height: 48px; padding: 0 20px; border-radius: 12px; font-weight: 700; }
+.primary { border: 0; background: var(--accent); color: var(--accent-ink); }
+.plain { border: 1px solid var(--line); background: var(--surface); color: var(--accent); }
+.wide { display: block; width: 100%; margin: 12px 0; }
+.link { background: none; border: 0; color: var(--accent); min-height: 44px; padding: 0 4px; text-decoration: underline; }
+.link.danger { color: var(--warn); }
+.notice {
+  display: block; width: 100%; min-height: 44px; margin: 12px 0; padding: 12px 14px; text-align: left;
+  border: 0; border-radius: 12px; background: var(--warn-soft); color: var(--warn);
+}
+
+/* 残りの額 */
+.hero { text-align: center; }
+.big { margin: 0; font-size: 44px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.unit { margin-left: 4px; font-size: 18px; }
+.per-day { font-weight: 600; margin-bottom: 12px; }
+.bar { height: 12px; overflow: hidden; border-radius: 6px; background: var(--line); }
+.bar-fill { height: 100%; border-radius: 6px; background: var(--accent); }
+.bar-fill.over { background: var(--warn); }
+
+/* 左に名前、右に金額の一覧 */
+.rows, .budget-list, .chart { list-style: none; margin: 0; padding: 0; }
+.rows li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--line); }
+.rows li > span:first-child, .row-button > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.rows li > span > small:first-child, .row-button small:first-child { margin-right: 10px; }
+.rows .total { font-weight: 700; }
+.card .rows li:last-child { border-bottom: 0; }
+.row-button {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  width: 100%; min-height: 52px; padding: 6px 0; background: none; border: 0; text-align: left;
+}
+.memo { display: block; margin: 0; }
+.budget-list li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.budget-button { display: block; width: 100%; padding: 0; background: none; border: 0; text-align: left; }
+.budget-list .bar { margin: 6px 0; }
+.budget-top strong { min-width: 0; overflow-wrap: anywhere; }
+.chart li { display: grid; grid-template-columns: 5em 1fr 6.5em; align-items: center; gap: 10px; min-height: 36px; font-size: 14px; }
+.chart li > span:first-child { overflow-wrap: anywhere; line-height: 1.3; }
+.chart .num { text-align: right; }
+
+/* 入力 */
+input, select, textarea {
+  width: 100%; min-width: 0; min-height: 48px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 16px; /* 16px より小さいと iPhone で勝手に拡大される */
+}
+select:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+textarea { padding: 12px; resize: none; }
+.switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.switch button, .chips button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.switch button[aria-pressed="true"], .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.amount-row { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+.amount { min-height: 60px; font-size: 30px; font-weight: 700; text-align: right; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+input[type="date"], input[type="month"] { -webkit-appearance: none; appearance: none; }
+
+.sheet {
+  width: min(520px, calc(100% - 24px)); max-height: 88dvh; overflow-y: auto; padding: 8px 18px 18px;
+  border: 1px solid var(--line); border-radius: 18px; background: var(--bg); color: var(--ink);
+}
+.sheet::backdrop { background: rgb(0 0 0 / 0.45); }
+.sheet h2 { margin-top: 12px; }
+.form-row { margin: 12px 0; }
+.form-row label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 14px; }
+.form-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }

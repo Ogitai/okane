@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- ホーム画面のアイコンの元の絵（がま口）。node tools/make-icons.mjs で PNG にする -->
+  <rect width="512" height="512" fill="#2f6b5b"/>
+  <path d="M150 220 C92 276 84 410 176 410 H336 C428 410 420 276 362 220 Z" fill="#fffdf6"/>
+  <path d="M150 220 C150 118 362 118 362 220" fill="none" stroke="#f3c64b" stroke-width="22"/>
+  <path d="M138 220 H374" stroke="#f3c64b" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="240" cy="130" r="17" fill="#f3c64b"/><circle cx="272" cy="130" r="17" fill="#f3c64b"/>
+  <path d="M220 264 L256 312 L292 264 M256 312 V372 M224 322 H288 M224 346 H288" fill="none" stroke="#2f6b5b" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

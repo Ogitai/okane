@@ -1,0 +1,73 @@
+// 計算だけを集めたファイル（画面には触らない）
+import { dateInMonth, daysLeft, monthOf, shiftDate, shiftMonth } from "./dates.js";
+import { categoryName, entriesIn, isDue } from "./model.js";
+
+const sum = (list, f) => list.reduce((total, x) => total + f(x), 0);
+const amountOf = (r) => r.actual ?? r.amount; // 実際の額があればそれを、なければ見込みを使う
+
+// その月のまとめ
+export function monthSummary(data, ym) {
+  const m = data.months[ym];
+  const entries = entriesIn(data, ym);
+  const income = sum(m.recurring.filter((r) => r.dir === "in"), amountOf)
+    + sum(entries.filter((e) => e.dir === "in"), (e) => e.amount);
+  const fixed = sum(m.recurring.filter((r) => r.dir === "out"), amountOf);
+  const saving = sum(m.goals, (g) => g.amount);
+  const usable = income - fixed - saving;
+  const spent = sum(entries.filter((e) => e.dir === "out"), (e) => e.amount);
+  return { income, fixed, saving, usable, spent, left: usable - spent };
+}
+
+// 残りを、今日から月末までの日数で割る
+export function perDay(left, today) {
+  return Math.max(0, Math.floor(left / daysLeft(today)));
+}
+
+// 種類ごとの予算と使った額。予算にない種類（消した種類など）も、使っていれば出す
+export function categoryRows(data, ym) {
+  const rows = data.months[ym].budgets.map((b) => ({ id: b.id, name: categoryName(data, b.id, b.name), budget: b.amount, spent: 0 }));
+  for (const e of entriesIn(data, ym)) {
+    if (e.dir !== "out") continue;
+    let row = rows.find((r) => r.id === e.categoryId);
+    if (!row) {
+      row = { id: e.categoryId, name: categoryName(data, e.categoryId, e.categoryName), budget: 0, spent: 0 };
+      rows.push(row);
+    }
+    row.spent += e.amount;
+  }
+  return rows.map((r) => ({ ...r, left: r.budget - r.spent }));
+}
+
+// まだ種類に分けていない額（マイナスなら分けすぎ）
+export function unassigned(data, ym) {
+  return monthSummary(data, ym).usable - sum(data.months[ym].budgets, (b) => b.amount);
+}
+
+// 今日から30日以内の、定期的に出入りするお金
+export function upcoming(data, today) {
+  const until = shiftDate(today, 30);
+  const now = monthOf(today);
+  const list = [];
+  for (let ym = now; ym <= monthOf(until); ym = shiftMonth(ym, 1)) {
+    for (const r of data.recurring) {
+      if (!isDue(r, ym)) continue;
+      const date = dateInMonth(ym, r.day);
+      if (date < today || date > until) continue;
+      const copy = ym === now ? data.months[ym].recurring.find((x) => x.id === r.id) : null;
+      list.push({ id: r.id, date, name: r.name, dir: r.dir, amount: copy ? amountOf(copy) : r.amount });
+    }
+  }
+  return list.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// 目標まであと何か月か。0 は達成、null は毎月の額が0円で計算できない
+export function monthsToGoal(g) {
+  const rest = g.target - g.saved;
+  if (rest <= 0) return 0;
+  return g.monthly > 0 ? Math.ceil(rest / g.monthly) : null;
+}
+
+// 新しい方から count か月分の支出（古い月 → 新しい月の順）
+export function monthTotals(data, count) {
+  return Object.keys(data.months).sort().slice(-count).map((ym) => ({ ym, spent: monthSummary(data, ym).spent }));
+}
