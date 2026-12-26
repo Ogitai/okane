@@ -12,6 +12,7 @@ export function openQuick(ctx, firstDate) {
   let digits = "";
   let dir = "out";
   let categoryId = null;
+  let card = false;
   let date = firstDate;
 
   const amount = h("output", { class: "quick-amount num", "aria-label": "金額" });
@@ -37,6 +38,9 @@ export function openQuick(ctx, firstDate) {
     h("button", { type: "button", "data-value": d, onclick: () => { date = d; dateInput.value = d; draw(); } }, label));
   const memo = h("input", { type: "text", placeholder: "メモ（任意）", maxLength: 40, autocomplete: "off", "aria-label": "メモ" });
 
+  const cardButton = h("button", { type: "button", onclick: () => { card = !card; draw(); } }, "クレカ払い");
+  const cardNote = h("p", { class: "sub card-note" }, "引き落としの月に引くので、今月の残りは減りません");
+
   const pad = h("div", { class: "pad" }, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "back"].map((k) =>
     h("button", { type: "button", class: "num", "aria-label": k === "back" ? "1文字消す" : null, onclick: () => press(k) }, k === "back" ? icon("back") : k)));
 
@@ -46,7 +50,9 @@ export function openQuick(ctx, firstDate) {
     dirs.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === dir)));
     cats.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === categoryId)));
     days.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === date)));
-    catBox.hidden = dir === "in";
+    catBox.hidden = cardButton.hidden = dir === "in";
+    cardButton.setAttribute("aria-pressed", String(card));
+    cardNote.hidden = dir === "in" || !card;
     error.textContent = "";
   }
 
@@ -57,17 +63,17 @@ export function openQuick(ctx, firstDate) {
       if (dir === "out" && !categoryId) { error.textContent = "種類を選んでください"; return; }
       if (!dateInput.value || !dateInput.checkValidity()) { error.textContent = "日付は、使い始めた月から今日までで選んでください"; return; }
       const name = dir === "in" ? "臨時の収入" : ctx.data.categories.find((c) => c.id === categoryId).name;
-      const ok = ctx.commit((d) => saveEntry(d, { date, dir, amount: value, categoryId, memo: memo.value.trim() }),
+      const ok = ctx.commit((d) => saveEntry(d, { date, dir, amount: value, categoryId, memo: memo.value.trim(), card }),
         `${name} ${yen(value)}を記録しました${date === ctx.today ? "" : `（${formatDate(date)}）`}`);
       if (!ok) return;
       close();
-      ctx.go("home"); // 水が減るところを見せる
+      ctx.go("home"); // 水が減るところを見せる（クレカ払いは減らない）
     };
     return [
       h("div", { class: "switch", role: "group", "aria-label": "使ったか入ったか" }, dirs),
       amount, catBox,
       h("div", { class: "quick-date" }, days, dateInput),
-      memo, pad, error,
+      h("div", { class: "quick-memo" }, memo, cardButton), cardNote, pad, error,
       h("button", { type: "button", class: "primary wide", onclick: save }, "保存"),
     ];
   });

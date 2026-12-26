@@ -3,6 +3,7 @@
 :root {
   --sky: #dde6ff;
   --water: #2b45e0;
+  --shallow: #a9baff;
   --deep: #1a2aa8;
   --deep-ink: #dbe2ff;
   --foam: #93a8ff;
@@ -24,6 +25,7 @@
   :root {
     --sky: #0b1030;
     --water: #3048dc;
+  --shallow: #27347f;
     --deep: #151f78;
     --page: #0f1434;
     --surface: #1a2148;
@@ -103,13 +105,17 @@ body[data-view="setup"] .tabs { display: none; }
 .hero.over { background: #ffd2c7; }
 .hero-head { position: absolute; z-index: 2; left: 20px; right: 12px; top: calc(6px + env(safe-area-inset-top)); display: flex; justify-content: space-between; align-items: center; }
 .hero-head h1 { margin: 0; }
-.water, .water-back, .water-front { position: absolute; inset: 0; }
+.water, .water-back, .water-front, .water-shallow { position: absolute; inset: 0; }
 .water-front { background: var(--water); color: #fff; }
+.water-shallow { background: var(--shallow); }
 .water-back { color: var(--ink); }
 .hero.over .water-back, .hero.over .hero-head { color: #7a1c0c; }
 .water-text { position: absolute; left: 24px; right: 20px; bottom: 26px; }
 .water-text p { margin: 0; font-weight: 600; }
 .water-text .big { font-size: clamp(52px, 17vw, 76px); font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 6px -2px; white-space: nowrap; }
+.water-text .after-saving { font-size: 17px; line-height: 1.4; }
+.after-saving b { font-size: 24px; font-weight: 800; }
+.water-text .per-day { font-size: 14px; }
 .water-text .big.long { font-size: clamp(38px, 12vw, 56px); }
 .water-text .big small { font-size: 20px; font-weight: 700; color: inherit; letter-spacing: 0; margin-left: 4px; }
 .water-text .water-lead, .setup-title, .sub { text-wrap: balance; }
@@ -213,9 +219,12 @@ input[type="date"], input[type="month"] { -webkit-appearance: none; appearance: 
 .cat > span:last-child { max-width: 100%; overflow-wrap: anywhere; line-height: 1.3; }
 .cat[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 .quick-date { display: grid; grid-template-columns: auto auto 1fr; gap: 6px; margin: 8px 0 6px; }
-.quick-date button { min-height: 44px; padding: 0 14px; border: 2px solid var(--line); border-radius: 22px; background: none; font-weight: 600; font-size: 14px; }
-.quick-date button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-.quick-date input, .quick-date + input { min-height: 44px; }
+.quick-memo { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.quick-memo input { min-height: 44px; }
+.card-note { margin: 4px 0 0; }
+.quick-date button, .quick-memo button { min-height: 44px; padding: 0 14px; border: 2px solid var(--line); border-radius: 22px; background: none; font-weight: 600; font-size: 14px; }
+.quick-date button[aria-pressed="true"], .quick-memo button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.quick-date input { min-height: 44px; }
 .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 6px; }
 .pad button { min-height: 48px; display: grid; place-items: center; border: 0; border-radius: 16px; background: none; font-size: 26px; font-weight: 600; }
 .pad button:active { background: var(--line); }
@@ -224,8 +233,8 @@ input[type="date"], input[type="month"] { -webkit-appearance: none; appearance: 
 
 /* 画面の低い iPhone（SE など）では、記録の窓が1画面に入るように詰める */
 @media (max-height: 700px) {
-  .pad button { min-height: 42px; }
-  .quick-amount { font-size: 44px; }
+  .pad button { min-height: 38px; }
+  .quick-amount { font-size: 40px; }
   .sheet { padding-top: 6px; }
 }
 

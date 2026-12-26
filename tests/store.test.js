@@ -64,3 +64,10 @@ test("30日書き出していなければ知らせる。空なら知らせない
   empty.categories[0].budget = 1000; // 予算だけ決めた場合も知らせる
   assert.equal(needsBackup(empty, "2027-05-01"), true);
 });
+test("引き落としがなかった前の版の記録も読める", () => {
+  const d = sample();
+  delete d.bills;
+  assert.deepEqual(importText(JSON.stringify(d)).bills, []);
+  d.bills = [{ id: "a", name: "カード", date: "2026-12-27", amount: -1 }];
+  assert.throws(() => importText(JSON.stringify(d)));
+});

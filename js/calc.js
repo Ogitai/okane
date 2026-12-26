@@ -9,13 +9,18 @@ const amountOf = (r) => r.actual ?? r.amount; // 実際の額があればそれ�
 export function monthSummary(data, ym) {
   const m = data.months[ym];
   const entries = entriesIn(data, ym);
+  const out = entries.filter((e) => e.dir === "out");
   const income = sum(m.recurring.filter((r) => r.dir === "in"), amountOf)
     + sum(entries.filter((e) => e.dir === "in"), (e) => e.amount);
-  const fixed = sum(m.recurring.filter((r) => r.dir === "out"), amountOf);
+  const fixed = sum(m.recurring.filter((r) => r.dir === "out" && !r.card), amountOf);
+  const bills = sum(data.bills.filter((b) => monthOf(b.date) === ym), (b) => b.amount);
   const saving = sum(m.goals, (g) => g.amount);
-  const usable = income - fixed - saving;
-  const spent = sum(entries.filter((e) => e.dir === "out"), (e) => e.amount);
-  return { income, fixed, saving, usable, spent, left: usable - spent };
+  const pending = sum(m.goals.filter((g) => !g.done), (g) => g.amount); // まだ貯金していない分
+  const usable = income - fixed - bills - saving;
+  const spent = sum(out.filter((e) => !e.card), (e) => e.amount);
+  const cardSpent = sum(out.filter((e) => e.card), (e) => e.amount); // あとで引き落とされる分
+  const left = usable - spent; // 貯金した場合に使えるお金
+  return { income, fixed, bills, saving, pending, usable, spent, cardSpent, left, leftBeforeSaving: left + pending };
 }
 
 // 残りを、今日から月末までの日数で割る
@@ -65,12 +70,15 @@ export function upcoming(data, today) {
   const list = [];
   for (let ym = now; ym <= monthOf(until); ym = shiftMonth(ym, 1)) {
     for (const r of data.recurring) {
-      if (!isDue(r, ym)) continue;
+      if (r.card || !isDue(r, ym)) continue; // クレカで払うものは、引き落としのほうに出す
       const date = dateInMonth(ym, r.day);
       if (date < today || date > until) continue;
       const copy = ym === now ? data.months[ym].recurring.find((x) => x.id === r.id) : null;
       list.push({ id: r.id, date, name: r.name, dir: r.dir, amount: copy ? amountOf(copy) : r.amount });
     }
+  }
+  for (const b of data.bills) {
+    if (b.date >= today && b.date <= until) list.push({ id: b.id, date: b.date, name: b.name, dir: "out", amount: b.amount });
   }
   return list.sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -84,5 +92,8 @@ export function monthsToGoal(g) {
 
 // 新しい方から count か月分の支出（古い月 → 新しい月の順）
 export function monthTotals(data, count) {
-  return Object.keys(data.months).sort().slice(-count).map((ym) => ({ ym, spent: monthSummary(data, ym).spent }));
+  return Object.keys(data.months).sort().slice(-count).map((ym) => {
+    const s = monthSummary(data, ym);
+    return { ym, spent: s.spent + s.cardSpent };
+  });
 }

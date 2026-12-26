@@ -4,6 +4,8 @@
 // goals     … 貯金の目標
 // categories… 支出の種類と、毎月の予算
 // entries   … 使ったお金・臨時の収入の記録
+// bills     … クレカの引き落とし（引き落とす日と額）
+// 定期と記録の card: true は「クレカで払う」の印。引き落としで引くので、二重には引かない。
 // months    … 月ごとの写し。終わった月の数字が変わらないように、
 //             その月の定期・貯金・予算をコピーして残しておく。
 import { monthOf, shiftMonth } from "./dates.js";
@@ -20,6 +22,7 @@ export function createEmptyData(today) {
     recurring: [],
     goals: [],
     entries: [],
+    bills: [],
     months: {},
   };
   ensureMonths(data, today);
@@ -37,7 +40,7 @@ function buildMonth(data, ym) {
   return {
     recurring: data.recurring
       .filter((r) => isDue(r, ym))
-      .map((r) => ({ id: r.id, name: r.name, dir: r.dir, amount: r.amount, day: r.day, actual: null })),
+      .map((r) => ({ id: r.id, name: r.name, dir: r.dir, amount: r.amount, day: r.day, card: r.card === true, actual: null })),
     goals: data.goals
       .map((g) => ({ id: g.id, name: g.name, amount: Math.min(g.monthly, Math.max(0, g.target - g.saved)), done: false }))
       .filter((g) => g.amount > 0),
@@ -82,7 +85,7 @@ function put(list, item) {
 export function saveRecurring(data, r) {
   return put(data.recurring, {
     id: r.id ?? newId(), name: r.name, dir: r.dir, amount: r.amount, cycle: r.cycle,
-    day: r.day, month: r.cycle === "yearly" ? r.month : null, endMonth: r.endMonth ?? null,
+    day: r.day, month: r.cycle === "yearly" ? r.month : null, endMonth: r.endMonth ?? null, card: r.dir === "out" && r.card === true,
   });
 }
 export function removeRecurring(data, id) {
@@ -143,10 +146,18 @@ export function saveEntry(data, e) {
     categoryId: e.dir === "in" ? null : e.categoryId,
     categoryName: e.dir === "in" ? "臨時の収入" : e.categoryId === BEFORE_ID ? "使い始める前の分" : cat?.name ?? old?.categoryName ?? "その他",
     memo: e.memo ?? "",
+    card: e.dir === "out" && e.card === true,
   });
 }
 export function removeEntry(data, id) {
   data.entries = data.entries.filter((e) => e.id !== id);
+}
+
+export function saveBill(data, b) {
+  return put(data.bills, { id: b.id ?? newId(), name: b.name, date: b.date, amount: b.amount });
+}
+export function removeBill(data, id) {
+  data.bills = data.bills.filter((b) => b.id !== id);
 }
 
 // 種類の名前。今もある種類なら今の名前、消した種類なら記録したときの名前

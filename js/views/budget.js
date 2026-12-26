@@ -16,7 +16,7 @@ export function renderBudget(root, ctx) {
   root.append(monthHead(ctx, formatMonth(ym)));
   root.append(h("section", { class: "card" },
     h("ul", { class: "rows" },
-      h("li", {}, h("span", {}, "使えるお金"), h("span", { class: "num" }, yen(s.usable))),
+      h("li", {}, h("span", {}, "使えるお金（貯金したあと）"), h("span", { class: "num" }, yen(s.usable))),
       h("li", { class: "total" }, h("span", {}, rest < 0 ? "分けすぎている額" : "まだ分けていない額"),
         h("span", { class: rest < 0 ? "num over" : "num" }, yen(Math.abs(rest))))),
     rest < 0 ? h("p", { class: "status error" }, "予算の合計が、使えるお金を超えています") : null));

@@ -153,3 +153,47 @@ test("種類の絵：前からあるデータは名前で決め、選び直せ�
   m.setIcon(d, cat(d), "cafe");
   assert.equal(m.iconOf(d.categories[0]), "cafe");
 });
+test("貯金の前とあと、2つの残りを出す。「貯金した」を押すと同じになる", () => {
+  const d = base();
+  m.saveEntry(d, { date: TODAY, dir: "out", amount: 5000, categoryId: cat(d), memo: "" });
+  let s = monthSummary(d, YM);
+  assert.deepEqual([s.leftBeforeSaving, s.left, s.pending], [90000, 70000, 20000]);
+  m.toggleSaved(d, YM, d.goals[0].id);
+  s = monthSummary(d, YM);
+  assert.deepEqual([s.leftBeforeSaving, s.left, s.pending], [70000, 70000, 0]);
+});
+test("クレカの引き落としは、引き落とす月の使えるお金から引く", () => {
+  const d = base();
+  const id = m.saveBill(d, { name: "カードA", date: "2026-12-27", amount: 12000 });
+  m.saveBill(d, { name: "カードA", date: "2027-01-27", amount: 8000 });
+  assert.deepEqual([monthSummary(d, YM).bills, monthSummary(d, YM).usable], [12000, 63000]);
+  m.ensureMonths(d, "2027-01-05");
+  assert.equal(monthSummary(d, "2027-01").bills, 8000);
+  m.saveBill(d, { id, name: "カードA", date: "2026-12-27", amount: 10000 });
+  assert.equal(monthSummary(d, YM).bills, 10000);
+  m.removeBill(d, id);
+  assert.equal(monthSummary(d, YM).bills, 0);
+  assert.equal(d.bills.length, 1);
+});
+test("クレカ払いの支出は残りから引かず、泡・予算・月の合計には入れる", () => {
+  const d = base();
+  m.saveEntry(d, { date: TODAY, dir: "out", amount: 3000, categoryId: cat(d), memo: "", card: true });
+  const s = monthSummary(d, YM);
+  assert.deepEqual([s.spent, s.cardSpent, s.left], [0, 3000, 75000]);
+  assert.equal(dayTotals(d, YM)[24], 3000);
+  assert.equal(categoryRows(d, YM)[0].spent, 3000);
+  assert.equal(monthTotals(d, 1)[0].spent, 3000);
+});
+test("クレカで払う定期は、引き落としに入るので固定費から引かない", () => {
+  const d = base();
+  m.saveRecurring(d, { ...d.recurring[2], card: true });
+  m.syncMonth(d, YM);
+  assert.equal(monthSummary(d, YM).fixed, 0);
+  assert.equal(upcoming(d, TODAY).some((u) => u.name === "固定A"), false);
+});
+test("引き落としも30日以内の予定に出す", () => {
+  const d = base();
+  m.saveBill(d, { name: "カードA", date: "2027-01-10", amount: 8000 });
+  m.saveBill(d, { name: "カードA", date: "2026-12-10", amount: 1 });
+  assert.deepEqual(upcoming(d, TODAY).filter((u) => u.name === "カードA").map((u) => [u.date, u.dir, u.amount]), [["2027-01-10", "out", 8000]]);
+});
